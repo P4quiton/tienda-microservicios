@@ -1,0 +1,595 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-usuarios
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-usuarios
+  template:
+    metadata:
+      labels:
+        app: api-usuarios
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: api-usuarios
+        image: tienda/api-usuarios:1.0.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8001
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        envFrom:
+        - configMapRef:
+            name: api-usuarios-config
+        - secretRef:
+            name: api-usuarios-secret
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8001
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: jwt-public
+          mountPath: /run/secrets/jwt-public.pem
+          readOnly: true
+          subPath: jwt-public.pem
+        - name: jwt-private
+          mountPath: /run/secrets/jwt-private.pem
+          readOnly: true
+          subPath: jwt-private.pem
+      volumes:
+      - name: jwt-public
+        secret:
+          secretName: jwt-public
+          defaultMode: 292
+      - name: jwt-private
+        secret:
+          secretName: jwt-private
+          defaultMode: 256
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-productos
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-productos
+  template:
+    metadata:
+      labels:
+        app: api-productos
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: api-productos
+        image: tienda/api-productos:1.0.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8002
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        envFrom:
+        - configMapRef:
+            name: api-productos-config
+        - secretRef:
+            name: api-productos-secret
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8002
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8002
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8002
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: jwt-public
+          mountPath: /run/secrets/jwt-public.pem
+          readOnly: true
+          subPath: jwt-public.pem
+      volumes:
+      - name: jwt-public
+        secret:
+          secretName: jwt-public
+          defaultMode: 292
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-envios
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-envios
+  template:
+    metadata:
+      labels:
+        app: api-envios
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: api-envios
+        image: tienda/api-envios:1.0.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8003
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        envFrom:
+        - configMapRef:
+            name: api-envios-config
+        - secretRef:
+            name: api-envios-secret
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8003
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8003
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8003
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: jwt-public
+          mountPath: /run/secrets/jwt-public.pem
+          readOnly: true
+          subPath: jwt-public.pem
+      volumes:
+      - name: jwt-public
+        secret:
+          secretName: jwt-public
+          defaultMode: 292
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-inventario
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-inventario
+  template:
+    metadata:
+      labels:
+        app: api-inventario
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: api-inventario
+        image: tienda/api-inventario:1.0.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8004
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        envFrom:
+        - configMapRef:
+            name: api-inventario-config
+        - secretRef:
+            name: api-inventario-secret
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8004
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8004
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: jwt-public
+          mountPath: /run/secrets/jwt-public.pem
+          readOnly: true
+          subPath: jwt-public.pem
+      volumes:
+      - name: jwt-public
+        secret:
+          secretName: jwt-public
+          defaultMode: 292
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-carrito
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-carrito
+  template:
+    metadata:
+      labels:
+        app: api-carrito
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: api-carrito
+        image: tienda/api-carrito:1.0.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8005
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        envFrom:
+        - configMapRef:
+            name: api-carrito-config
+        - secretRef:
+            name: api-carrito-secret
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8005
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8005
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8005
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: jwt-public
+          mountPath: /run/secrets/jwt-public.pem
+          readOnly: true
+          subPath: jwt-public.pem
+      volumes:
+      - name: jwt-public
+        secret:
+          secretName: jwt-public
+          defaultMode: 292
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-pedidos
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-pedidos
+  template:
+    metadata:
+      labels:
+        app: api-pedidos
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: api-pedidos
+        image: tienda/api-pedidos:1.0.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8006
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        envFrom:
+        - configMapRef:
+            name: api-pedidos-config
+        - secretRef:
+            name: api-pedidos-secret
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8006
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8006
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8006
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: jwt-public
+          mountPath: /run/secrets/jwt-public.pem
+          readOnly: true
+          subPath: jwt-public.pem
+      volumes:
+      - name: jwt-public
+        secret:
+          secretName: jwt-public
+          defaultMode: 292
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-pagos
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-pagos
+  template:
+    metadata:
+      labels:
+        app: api-pagos
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: api-pagos
+        image: tienda/api-pagos:1.0.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8007
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+        envFrom:
+        - configMapRef:
+            name: api-pagos-config
+        - secretRef:
+            name: api-pagos-secret
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8007
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8007
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8007
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: jwt-public
+          mountPath: /run/secrets/jwt-public.pem
+          readOnly: true
+          subPath: jwt-public.pem
+      volumes:
+      - name: jwt-public
+        secret:
+          secretName: jwt-public
+          defaultMode: 292
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-resenas
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-resenas
+  template:
+    metadata:
+      labels:
+        app: api-resenas
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: api-resenas
+        image: tienda/api-resenas:1.0.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8008
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        envFrom:
+        - configMapRef:
+            name: api-resenas-config
+        - secretRef:
+            name: api-resenas-secret
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8008
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8008
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8008
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: jwt-public
+          mountPath: /run/secrets/jwt-public.pem
+          readOnly: true
+          subPath: jwt-public.pem
+      volumes:
+      - name: jwt-public
+        secret:
+          secretName: jwt-public
+          defaultMode: 292
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-tienda
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend-tienda
+  template:
+    metadata:
+      labels:
+        app: frontend-tienda
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: frontend-tienda
+        image: tienda/frontend-tienda:1.0.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 4200
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        startupProbe:
+          httpGet:
+            path: /
+            port: 4200
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 24
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 4200
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 4200
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: nginx
+          mountPath: /etc/nginx/conf.d/default.conf
+          readOnly: true
+          subPath: default.conf
+      volumes:
+      - name: nginx
+        configMap:
+          name: frontend-nginx
+  strategy:
+    type: Recreate

@@ -17,10 +17,12 @@ export class SessionService {
   });
 
   get accessToken(): string | null {
-    if (!this.isAuthenticated()) {
-      this.end();
+    const expiresAt = this.expiresAtState();
+
+    if (expiresAt !== null && Date.now() >= expiresAt) {
       return null;
     }
+
     return this.accessTokenState();
   }
 

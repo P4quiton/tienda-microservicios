@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+  - name: db
+    port: 5432
+    targetPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: mongodb
+  ports:
+  - name: db
+    port: 27017
+    targetPort: 27017
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-usuarios
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: api-usuarios
+  ports:
+  - name: http
+    port: 8001
+    targetPort: 8001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-productos
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: api-productos
+  ports:
+  - name: http
+    port: 8002
+    targetPort: 8002
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-envios
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: api-envios
+  ports:
+  - name: http
+    port: 8003
+    targetPort: 8003
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-inventario
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: api-inventario
+  ports:
+  - name: http
+    port: 8004
+    targetPort: 8004
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-carrito
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: api-carrito
+  ports:
+  - name: http
+    port: 8005
+    targetPort: 8005
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-pedidos
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: api-pedidos
+  ports:
+  - name: http
+    port: 8006
+    targetPort: 8006
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-pagos
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: api-pagos
+  ports:
+  - name: http
+    port: 8007
+    targetPort: 8007
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-resenas
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: api-resenas
+  ports:
+  - name: http
+    port: 8008
+    targetPort: 8008
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-tienda
+  namespace: tienda
+spec:
+  type: ClusterIP
+  selector:
+    app: frontend-tienda
+  ports:
+  - name: http
+    port: 4200
+    targetPort: 4200

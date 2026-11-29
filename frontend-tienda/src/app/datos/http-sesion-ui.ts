@@ -17,7 +17,7 @@ export class HttpSesionUi implements SesionUi {
     await firstValueFrom(this.auth.register({ nombre, correo, contrasena }));
   }
 
-  cerrarSesion(): void {
-    this.auth.logout();
+  async cerrarSesion(): Promise<void> {
+    await this.auth.logout();
   }
 }

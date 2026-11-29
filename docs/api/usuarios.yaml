@@ -1,13 +1,15 @@
 openapi: 3.0.3
 info:
   title: API usuarios
-  version: 1.1.0
+  version: 1.2.0
   description: >-
     Microservicio REST de usuarios y autenticacion.
     PHP 8.5, Laravel 13 y PostgreSQL 17.
     Autenticacion JWT RS256 y hashing Argon2id.
     Registro publico exclusivo para clientes.
     Limite de peticiones de 256 KiB.
+    Sesiones persistentes mediante Refresh Tokens opacos,
+    cookies HttpOnly, rotacion transaccional y revocacion.
 servers:
 - url: http://localhost:8001
   description: Desarrollo individual
@@ -160,13 +162,40 @@ paths:
         Inicio de sesion publico mediante correo y contrasena.
         Credenciales invalidas devuelven HTTP 401 generico.
         Emite JWT RS256 con vigencia de 3600 segundos.
+        Si se solicita X-Session-Refresh=1 y el origen esta
+        autorizado, crea una sesion renovable de siete dias
+        y entrega una cookie HttpOnly.
+        Sin este encabezado conserva el comportamiento original.
         Emisor api-usuarios y audiencia tienda-microservicios.
         Limite de 5 solicitudes por minuto por IP
         y 5 solicitudes por minuto por correo.
       operationId: usuarios_2
       security: []
+      parameters:
+      - name: X-Session-Refresh
+        in: header
+        required: false
+        description: Solicita una sesion persistente.
+        schema:
+          type: string
+          enum: ['1']
+      - name: Origin
+        in: header
+        required: false
+        description: Obligatorio y autorizado al solicitar sesion persistente.
+        schema:
+          type: string
       responses:
         '200':
+          headers:
+            Set-Cookie:
+              description: Cookie HttpOnly si se solicita sesion persistente.
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
           description: Operación exitosa
           content:
             application/json:
@@ -282,6 +311,112 @@ paths:
               - correo
               - contrasena
               additionalProperties: false
+  /api/usuarios/refresh:
+    post:
+      summary: Renovar sesion
+      operationId: usuarios_refresh
+      description: >-
+        Rota el Refresh Token y emite un JWT RS256.
+        La expiracion maxima de siete dias no se extiende.
+        Reutilizar un token consumido revoca toda su familia.
+        Comparte con logout un limite de 30 solicitudes por minuto por IP.
+      security:
+      - refreshCookie: []
+      parameters:
+      - $ref: '#/components/parameters/RefreshHeader'
+      - $ref: '#/components/parameters/RefreshOrigin'
+      requestBody:
+        $ref: '#/components/requestBodies/RefreshBody'
+      responses:
+        '200':
+          description: Sesion renovada correctamente
+          headers:
+            Set-Cookie:
+              description: Refresh Token rotado mediante cookie HttpOnly.
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/paths/~1api~1usuarios~1login/post/responses/200/content/application~1json/schema'
+        '400':
+          $ref: '#/components/responses/RefreshBadRequest'
+        '401':
+          description: Sesion invalida, expirada o revocada
+          headers:
+            Set-Cookie:
+              description: Elimina la cookie de renovacion.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/RefreshForbidden'
+        '413':
+          $ref: '#/components/responses/RefreshTooLarge'
+        '429':
+          $ref: '#/components/responses/RefreshRateLimit'
+        '503':
+          $ref: '#/components/responses/RefreshUnavailable'
+  /api/usuarios/logout:
+    post:
+      summary: Cerrar sesion persistente
+      operationId: usuarios_logout
+      description: >-
+        Revoca la familia de Refresh Tokens y elimina la cookie.
+        Es una operacion idempotente.
+        Los JWT emitidos anteriormente pueden seguir siendo validos
+        hasta su expiracion.
+      security:
+      - {}
+      - refreshCookie: []
+      parameters:
+      - $ref: '#/components/parameters/RefreshHeader'
+      - $ref: '#/components/parameters/RefreshOrigin'
+      requestBody:
+        $ref: '#/components/requestBodies/RefreshBody'
+      responses:
+        '200':
+          description: Sesion cerrada correctamente
+          headers:
+            Set-Cookie:
+              description: Cookie de renovacion expirada.
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                required: [success, message, data]
+        '400':
+          $ref: '#/components/responses/RefreshBadRequest'
+        '403':
+          $ref: '#/components/responses/RefreshForbidden'
+        '413':
+          $ref: '#/components/responses/RefreshTooLarge'
+        '429':
+          $ref: '#/components/responses/RefreshRateLimit'
+        '503':
+          $ref: '#/components/responses/RefreshUnavailable'
   /api/usuarios/{id}:
     get:
       summary: Consultar perfil
@@ -429,7 +564,68 @@ paths:
                 additionalProperties: false
         '503': *id003
 components:
+  parameters:
+    RefreshHeader:
+      name: X-Session-Refresh
+      in: header
+      required: true
+      schema:
+        type: string
+        enum: ['1']
+    RefreshOrigin:
+      name: Origin
+      in: header
+      required: true
+      description: Origen exacto incluido en la lista autorizada.
+      schema:
+        type: string
+  requestBodies:
+    RefreshBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+          example: {}
+  responses:
+    RefreshBadRequest:
+      description: JSON incorrecto o cuerpo distinto de un objeto
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RefreshForbidden:
+      description: Origen o encabezado de proteccion CSRF incorrecto
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RefreshTooLarge:
+      description: La solicitud supera 256 KiB
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RefreshRateLimit:
+      description: Limite de solicitudes alcanzado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RefreshUnavailable:
+      description: Servicio temporalmente no disponible
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   securitySchemes:
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: nebula_refresh
+      description: >-
+        Refresh Token opaco almacenado en cookie HttpOnly,
+        SameSite Strict y Secure en HTTPS.
     bearerAuth:
       type: http
       scheme: bearer
