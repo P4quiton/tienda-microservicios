@@ -31,6 +31,21 @@ class HealthController extends Controller
                 throw new RuntimeException('La migracion de usuarios no esta aplicada.');
             }
 
+            $refreshMigrationApplied = DB::table('migrations')
+                ->where(
+                    'migration',
+                    '2026_11_28_000001_create_sesiones_refresh_table'
+                )
+                ->exists();
+
+            if (! $refreshMigrationApplied) {
+                throw new RuntimeException(
+                    'La migracion de sesiones no esta aplicada.'
+                );
+            }
+
+            DB::table('sesiones_refresh')->limit(1)->exists();
+
             $jwt->assertReady();
 
             return response()->json([

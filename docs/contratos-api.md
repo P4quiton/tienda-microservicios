@@ -9,7 +9,7 @@ La revisión común identifica el conjunto coordinado de cambios de integración
 | Alcance | Revisión común | Versión del contrato | Significado |
 |---|---:|---:|---|
 | Checkout e integración común | 1.1 | — | Revisión del flujo y de los cambios coordinados que comparten los servicios. |
-| Usuarios | 1.1 | 1.1.0 | Versión declarada en `docs/api/usuarios.yaml`. |
+| Usuarios | 1.1 | 1.2.0 | Versión declarada en `docs/api/usuarios.yaml`. |
 | Productos | 1.1 | 1.1.0 | Versión declarada en `docs/api/productos.yaml`. |
 | Envíos | 1.1 | 1.1.0 | Versión declarada en `docs/api/envios.yaml`. |
 | Inventario | 1.1 | 1.3.0 | Versión declarada en `docs/api/inventario.yaml`. |
@@ -22,6 +22,8 @@ La revisión común identifica el conjunto coordinado de cambios de integración
 |---|---|---|---|---|
 | usuarios | POST | /api/usuarios/registro | Público | Registrar cliente |
 | usuarios | POST | /api/usuarios/login | Público | Iniciar sesión |
+| usuarios | POST | /api/usuarios/refresh | Cookie de renovación y protección de origen | Renovar sesión y rotar cookie |
+| usuarios | POST | /api/usuarios/logout | Cookie de renovación y protección de origen | Revocar sesión y retirar cookie |
 | usuarios | GET | /api/usuarios/{id} | JWT del titular o admin | Consultar perfil |
 | productos | GET | /api/productos | Público | Listar catálogo |
 | productos | GET | /api/productos/{id} | Público | Consultar producto |
@@ -59,3 +61,5 @@ La revisión común identifica el conjunto coordinado de cambios de integración
 - Para listar catálogo: página 1 y límite 20 por defecto. Para envío, se adopta cantidad como unidad de cotización simulada; peso queda fuera del MVP.
 
 - Revisión 1.1: version y linea_id obligatorios en respuestas de Carrito; agregar conserva su body. Idempotency-Key obligatorio en mutaciones internas de Inventario, Carrito y PATCH de Pedidos. Ver flujo-compra.md para recuperación durable.
+
+La revisión 1.2.0 de Usuarios conserva el login convencional para clientes API y permite sesión persistente mediante `X-Session-Refresh: 1` y origen autorizado. Los detalles de los endpoints y respuestas están en `api/usuarios.yaml`.

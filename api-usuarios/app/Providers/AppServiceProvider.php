@@ -72,6 +72,15 @@ class AppServiceProvider extends ServiceProvider
         );
 
         RateLimiter::for(
+            'usuarios-refresh',
+            function (Request $request) use ($tooManyRequests) {
+                return Limit::perMinute(30)
+                    ->by('refresh-ip:'.$request->ip())
+                    ->response($tooManyRequests);
+            }
+        );
+
+        RateLimiter::for(
             'usuarios-perfil-ip',
             function (Request $request) use ($tooManyRequests) {
                 return Limit::perMinute(300)

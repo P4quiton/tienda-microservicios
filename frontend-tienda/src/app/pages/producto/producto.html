@@ -97,7 +97,7 @@
             placeholder="¿Qué te pareció el producto?" [attr.aria-invalid]="!!errorResena()" aria-describedby="error-resena"></textarea>
         </label>
         <p id="error-resena" class="error-campo" role="alert">{{ errorResena() }}</p>
-        @if (resenaEnviada()) { <p class="chip ok" role="status">¡Gracias! Tu reseña fue publicada.</p> }
+        @if (resenaEnviada() && !errorResena()) { <p class="chip ok" role="status">¡Gracias! Tu reseña fue publicada.</p> }
         <button type="submit" class="btn btn-primario" [disabled]="enviando()">{{ enviando() ? 'Enviando…' : 'Publicar reseña' }}</button>
       </form>
       }

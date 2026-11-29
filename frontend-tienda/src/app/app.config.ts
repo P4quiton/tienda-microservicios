@@ -1,4 +1,4 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideAppInitializer, inject } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 
@@ -10,6 +10,7 @@ import { MockTiendaDatos } from './mock/mock-tienda-datos';
 import { apiInterceptor } from './core/api/api.interceptor';
 import { HttpTiendaDatos } from './datos/http-tienda-datos';
 import { HttpSesionUi } from './datos/http-sesion-ui';
+import { AuthService } from './core/auth/auth.service';
 
 const MODO_APP_KEY = 'nebula.app.mode';
 const modoSolicitado = new URLSearchParams(location.search).get('mode');
@@ -29,6 +30,13 @@ const usarApi = resolverModoApp(modoSolicitado, modoGuardado) === 'api';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideAppInitializer(() => {
+      if (usarApi) {
+        return inject(AuthService).restore();
+      }
+
+      return Promise.resolve();
+    }),
     provideHttpClient(withInterceptors([apiInterceptor])),
     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
     { provide: MockTiendaDatos, useClass: MockTiendaDatos },

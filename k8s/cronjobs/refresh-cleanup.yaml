@@ -1,0 +1,59 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: limpiar-sesiones
+  namespace: tienda
+spec:
+  schedule: 0 3 * * *
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          containers:
+          - name: api-usuarios
+            image: tienda/api-usuarios:1.0.0
+            imagePullPolicy: Never
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+            envFrom:
+            - configMapRef:
+                name: api-usuarios-config
+            - secretRef:
+                name: api-usuarios-secret
+            volumeMounts:
+            - name: jwt-public
+              mountPath: /run/secrets/jwt-public.pem
+              readOnly: true
+              subPath: jwt-public.pem
+            - name: jwt-private
+              mountPath: /run/secrets/jwt-private.pem
+              readOnly: true
+              subPath: jwt-private.pem
+            args:
+            - runuser
+            - -u
+            - www-data
+            - --
+            - php
+            - artisan
+            - usuarios:limpiar-sesiones
+          volumes:
+          - name: jwt-public
+            secret:
+              secretName: jwt-public
+              defaultMode: 292
+          - name: jwt-private
+            secret:
+              secretName: jwt-private
+              defaultMode: 256
+          restartPolicy: Never

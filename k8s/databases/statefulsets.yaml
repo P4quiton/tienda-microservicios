@@ -1,0 +1,168 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: postgres
+        image: postgres:17-alpine
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 5432
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        envFrom:
+        - configMapRef:
+            name: postgres-config
+        - secretRef:
+            name: postgres-secret
+        args:
+        - postgres
+        - -c
+        - hba_file=/etc/postgresql/pg_hba.conf
+        - -c
+        - password_encryption=scram-sha-256
+        startupProbe:
+          exec:
+            command:
+            - sh
+            - -ec
+            - PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER"
+              -d postgres -tAc "SELECT 1" | grep -qx 1
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -ec
+            - PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER"
+              -d postgres -tAc "SELECT 1" | grep -qx 1
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 5432
+          periodSeconds: 15
+          failureThreshold: 3
+        volumeMounts:
+        - name: init
+          mountPath: /docker-entrypoint-initdb.d
+          readOnly: true
+        - name: hba
+          mountPath: /etc/postgresql/pg_hba.conf
+          readOnly: true
+          subPath: pg_hba.conf
+        - name: postgres-data
+          mountPath: /var/lib/postgresql/data
+          readOnly: false
+      volumes:
+      - name: init
+        configMap:
+          name: postgres-init
+          defaultMode: 365
+      - name: hba
+        configMap:
+          name: postgres-hba
+      - name: postgres-data
+        persistentVolumeClaim:
+          claimName: postgres-data
+  serviceName: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb
+  namespace: tienda
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongodb
+  template:
+    metadata:
+      labels:
+        app: mongodb
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+      - name: mongodb
+        image: mongo:8.0
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 27017
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+        envFrom:
+        - configMapRef:
+            name: mongodb-config
+        - secretRef:
+            name: mongodb-secret
+        startupProbe:
+          exec:
+            command:
+            - sh
+            - -ec
+            - mongosh --quiet --host 127.0.0.1 --username usr_resenas --password "$MONGO_RESENAS_PASSWORD"
+              --authenticationDatabase db_resenas --eval "db.adminCommand('ping').ok"
+              | grep -qx 1
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -ec
+            - mongosh --quiet --host 127.0.0.1 --username usr_resenas --password "$MONGO_RESENAS_PASSWORD"
+              --authenticationDatabase db_resenas --eval "db.adminCommand('ping').ok"
+              | grep -qx 1
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 27017
+          periodSeconds: 15
+          failureThreshold: 3
+        volumeMounts:
+        - name: init
+          mountPath: /docker-entrypoint-initdb.d
+          readOnly: true
+        - name: mongodb-data
+          mountPath: /data/db
+          readOnly: false
+        - name: mongodb-config
+          mountPath: /data/configdb
+          readOnly: false
+      volumes:
+      - name: init
+        configMap:
+          name: mongodb-init
+          defaultMode: 365
+      - name: mongodb-data
+        persistentVolumeClaim:
+          claimName: mongodb-data
+      - name: mongodb-config
+        persistentVolumeClaim:
+          claimName: mongodb-config
+  serviceName: mongodb

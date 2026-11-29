@@ -84,6 +84,8 @@ export class ProductoDetalle {
 
   async enviarResena(e: Event) {
     e.preventDefault();
+    if (this.enviando()) return;
+    this.resenaEnviada.set(false);
     this.errorResena.set('');
     if (!this.calificacion()) return this.errorResena.set('Selecciona una calificación de 1 a 5 estrellas.');
     if (this.comentario().length > 1000) return this.errorResena.set('El comentario no puede superar 1000 caracteres.');

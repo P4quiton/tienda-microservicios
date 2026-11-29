@@ -26,4 +26,4 @@ Un proceso de reconciliación ejecutado al arrancar y periódicamente recupera o
 - JWT incorrecto, rol insuficiente y acceso ajeno: 401/403. PATCH con JWT o token de otro servicio: rechazo; guía creada no implica enviado.
 - Reinicio de contenedor: datos persistentes. Escalar Productos y eliminar un Pod: recuperación sin perder datos.
 
-Los contratos describen obligaciones; las pruebas de ejecución e implementación siguen pendientes.
+Los escenarios anteriores son criterios de aceptación. Se verificaron compras aprobadas, rechazo simulado de pago, stock insuficiente sin cobro, reintento idempotente, consulta de guías y autorización en los entornos indicados en [validación de integración](validacion-integracion.md). No todos los escenarios de concurrencia y fallos inducidos se ejecutaron contra el stack real.

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { SESION_UI } from '../../datos/sesion-ui';
 import { LogoArrastrable } from './logo-arrastrable';
+import { toApiProblem } from '../../core/api/api-error';
 
 type Modo = 'entrar' | 'registro';
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -59,7 +60,7 @@ export class Acceso {
       }
       this.router.navigateByUrl(this.volver() || '/catalogo');
     } catch (e) {
-      this.errorGeneral.set((e as Error).message);
+      this.errorGeneral.set(toApiProblem(e).message);
     } finally {
       this.enviando.set(false);
     }

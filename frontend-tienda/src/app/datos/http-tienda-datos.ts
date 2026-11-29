@@ -23,15 +23,15 @@ export class HttpTiendaDatos implements TiendaDatos {
     const options = { q: filtro.busqueda, categoria: filtro.categoria, limite: 100 };
     const first = await this.execute(this.api.listProducts({ ...options, pagina: 1 }));
     const paginas = Math.ceil(first.total / first.limite);
-    if (paginas <= 1) return first.items;
+    if (paginas <= 1) return first.items.map((p) => this.normalizarImagen(p));
     const restantes = await Promise.all(Array.from({ length: paginas - 1 }, (_, index) =>
       this.execute(this.api.listProducts({ ...options, pagina: index + 2 })),
     ));
-    return [ ...first.items, ...restantes.flatMap((page) => page.items) ];
+    return [ ...first.items, ...restantes.flatMap((page) => page.items) ].map((p) => this.normalizarImagen(p));
   }
 
   async obtenerProducto(id: string): Promise<Producto> {
-    return this.execute(this.api.getProduct(id));
+    return this.normalizarImagen(await this.execute(this.api.getProduct(id)));
   }
 
   async disponibles(productoId: string): Promise<number> {
@@ -103,6 +103,31 @@ export class HttpTiendaDatos implements TiendaDatos {
   /** Inicia explícitamente otro intento tras mostrar el resultado del anterior. */
   nuevoIntentoCheckout(): void {
     this.checkoutKey = null;
+  }
+
+  private normalizarImagen(producto: Producto): Producto {
+    const imagenes: Record<string, string> = {
+      Audifonos: '/mock/electronica.svg',
+      Balon: '/productos/balon.svg',
+      Cuaderno: '/mock/papeleria.svg',
+      Lampara: '/mock/hogar.svg',
+    };
+
+    try {
+      const url = new URL(producto.imagen_url);
+
+      if (url.hostname === 'placehold.co') {
+        const nombre = url.searchParams.get('text');
+
+        if (nombre && Object.hasOwn(imagenes, nombre)) {
+          return { ...producto, imagen_url: imagenes[nombre] };
+        }
+      }
+    } catch {
+      // Conserva las rutas locales y las imagenes originales.
+    }
+
+    return producto;
   }
 
   private requireUserId(): string {

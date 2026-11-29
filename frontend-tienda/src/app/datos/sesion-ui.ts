@@ -17,7 +17,7 @@ export interface SesionUi {
   iniciarSesion(correo: string, contrasena: string): Promise<void>;
   /** Registra la cuenta; el usuario debe iniciar sesión después. */
   registrar(nombre: string, correo: string, contrasena: string): Promise<void>;
-  cerrarSesion(): void;
+  cerrarSesion(): void | Promise<void>;
 }
 
 export const SESION_UI = new InjectionToken<SesionUi>('SESION_UI');

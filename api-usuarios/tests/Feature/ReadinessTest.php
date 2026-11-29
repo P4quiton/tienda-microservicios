@@ -53,4 +53,19 @@ class ReadinessTest extends TestCase
         $this->getJson('/ready')->assertServiceUnavailable()
             ->assertExactJson(['status' => 'unavailable', 'service' => 'api-usuarios']);
     }
+
+    public function test_readiness_requires_refresh_migration(): void
+    {
+        $this->getJson('/ready')->assertOk();
+
+        DB::table('migrations')
+            ->where(
+                'migration',
+                '2026_11_28_000001_create_sesiones_refresh_table'
+            )
+            ->delete();
+
+        $this->getJson('/ready')
+            ->assertServiceUnavailable();
+    }
 }

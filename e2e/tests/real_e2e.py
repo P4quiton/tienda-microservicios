@@ -1,4 +1,4 @@
-"""E2E HTTP contra los ocho servicios reales ya levantados por Docker Compose."""
+"""E2E HTTP contra los ocho servicios reales desplegados en Docker Compose o Kubernetes."""
 from __future__ import annotations
 
 import json
@@ -239,7 +239,7 @@ def main() -> int:
         require(r.status == 401, f"carrito sin token devolvió {r.status}, esperado 401")
         return "GET de carrito sin token devuelve 401"
 
-    scenario("Preflight Docker Compose real", preflight)
+    scenario(f"Preflight {os.getenv('E2E_ENTORNO', 'servicios reales')}", preflight)
     scenario("Registro/login de usuario JWT RS256", register_login)
     scenario("Catálogo e inventario reales", catalog_inventory)
     scenario("Reseña autenticada y listado", review)
@@ -255,7 +255,7 @@ def main() -> int:
         print(f"{'OK' if ok else 'FAIL'} | {name} | {detail}")
     failures = sum(not ok for _, ok, _ in RESULTS)
     print(f"Resultado: {len(RESULTS) - failures}/{len(RESULTS)} escenarios OK; {failures} FAIL")
-    print("Rate limit 429 no ejecutado: opcional por costo/tiempo y depende de los límites configurados en Compose.")
+    print("Rate limit 429 no ejecutado: opcional por costo/tiempo y depende de los límites configurados en el entorno.")
     return 1 if failures else 0
 
 

@@ -10,6 +10,8 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegistroRequest;
 use App\Http\Resources\UsuarioResource;
 use App\Services\JwtService;
+use App\Services\RefreshSessionService;
+use App\Support\RefreshCookie;
 use App\Services\UsuarioService;
 use App\Support\ApiResponse;
 use Illuminate\Database\QueryException;
@@ -53,7 +55,7 @@ class UsuarioController extends Controller
     public function login(
         LoginRequest $request,
         UsuarioService $service,
-        JwtService $jwt
+        JwtService $jwt, RefreshSessionService $sessions
     ): JsonResponse {
         try {
             $user = $service->authenticate(
@@ -84,6 +86,25 @@ class UsuarioController extends Controller
                 'Pragma',
                 'no-cache'
             );
+
+            if ($request->header('X-Session-Refresh') === '1') {
+                $previousToken = $request->cookie(
+                    config('refresh.cookie_name')
+                );
+
+                if (is_string($previousToken) && $previousToken !== '') {
+                    $sessions->revoke($previousToken);
+                }
+
+                $refresh = $sessions->create($user);
+
+                $response->headers->setCookie(
+                    RefreshCookie::create(
+                        $refresh['token'],
+                        $refresh['expires_at']
+                    )
+                );
+            }
 
             return $response;
 

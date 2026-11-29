@@ -1,6 +1,6 @@
 # Decisiones técnicas
 
-Acuerdos de arquitectura aprobados por el coordinador; compartir con el equipo. Versiones mayores objetivo, no dependencias verificadas ni instaladas todavía.
+Acuerdos de arquitectura aprobados por el coordinador; compartir con el equipo. Versiones mayores adoptadas en la integración; los lockfiles y Dockerfiles contienen las versiones concretas.
 
 | Servicio | Stack | BD |
 |---|---|---|
@@ -16,7 +16,7 @@ Fijar versiones patch y lockfiles al inicializar y comprobar compatibilidad, bui
 
 UUID v4, JWT RS256, JSON estándar, importes decimal string en MXN, HTTP REST, Nginx como proxy, Pedidos como coordinador. No Kafka/RabbitMQ ni pasarela real. Health y readiness obligatorios. GitHub Container Registry opcional al integrar; inicialmente imágenes locales.
 
-Entorno verificado: Docker Desktop 4.100.1, Engine 29.9.3, Compose 5.7.1, Kubernetes/kubectl 1.36.1 (kubeadm). Espacio libre observado: 27.29 GB; vigilar crecimiento. No se exige idéntica versión de Docker a todos los compañeros.
+Entorno verificado: Docker Desktop 4.100.1, Engine 29.9.3, Compose 5.7.1, Kubernetes/kubectl 1.36.1 (kubeadm). Espacio libre histórico observado: 27.29 GB; no representa el espacio actual. Vigilar crecimiento. No se exige idéntica versión de Docker a todos los compañeros.
 
 ## Revisión checkout 1.1
 
@@ -27,7 +27,7 @@ Saga simplificada con PostgreSQL de Pedidos como fuente de verdad. Un checkout a
 - **Identidad en Reseñas**: El servicio de Reseñas obtiene el `usuario_id` directamente de los claims del JWT RS256 verificado (`sub`) y no de un campo controlado por el cliente en el cuerpo de la petición. Esto garantiza la integridad de la autoría y evita la suplantación de identidad (impersonation), aunque difiera de la rúbrica inicial que sugería un campo en el payload.
 - **Finalización de Checkout**: El proceso de compra utiliza la finalización del snapshot del Carrito (`POST /api/carrito/{usuario_id}/finalizar`). Esto retira únicamente los artículos y cantidades exactas presentes en el snapshot del checkout (identificados por `linea_id` y `version_original`), preservando las nuevas líneas que el usuario haya podido añadir al carrito mientras el proceso de pago estaba en curso. El endpoint para vaciar el carrito por completo sigue disponible para uso explícito.
 - **Simulación de Negocio**: Tanto el procesamiento de pagos en el servicio de Pagos como los plazos de entrega y tránsitos en el servicio de Envíos son simulados mediante temporizadores y estados internos. No existe integración real con pasarelas financieras ni transportistas logísticos en este MVP.
-- **Estrategia de Migraciones**: En Compose, las migraciones que no se ejecutan al arranque se aplican como paso explícito mediante `docker compose run`. Ejecutarlas como `Jobs` en Kubernetes es un plan pendiente para Kubernetes, no una implementación existente. Este enfoque evita condiciones de carrera y bloqueos cuando se levantan múltiples réplicas de un mismo servicio de forma concurrente.
+- **Estrategia de Migraciones**: los entrypoints y procesos de arranque aplican migraciones e índices. Kubernetes utiliza una réplica inicial y estrategia Recreate. No se implementaron Jobs independientes de migración; antes de escalar con cambios de esquema se requiere coordinar las migraciones.
 - **Exposición de Puertos**: Los puertos publicados en `localhost` (8001-8008, 4200, 15432, 27017) están destinados exclusivamente a tareas de diagnóstico, desarrollo y demostración. En entornos productivos, el acceso se realiza a través de la infraestructura de red interna y balanceadores de carga.
 - **Autorización y CORS**: La configuración de CORS regula el acceso desde orígenes web específicos en el navegador, pero no sustituye los controles de autenticación (JWT) y autorización (roles `cliente`/`admin` y propiedad de recursos) implementados en cada microservicio.
 
@@ -77,3 +77,7 @@ python3 -c 'import shutil,sys; shutil.rmtree(sys.argv[1])' "$tmpdir"
 ```
 
 **Resultado:** probado con PowerShell 7.4.6; parser check PASSED y `.env` generado correctamente en el directorio temporal, eliminado al terminar.
+
+## Integración final
+
+Se adoptaron sesiones persistentes con tokens opacos rotatorios, hash SHA-256 y expiración absoluta de siete días, sin guardar JWT en localStorage. Kubernetes utiliza Services ClusterIP, DNS interno, PVC hostpath y acceso local mediante port-forward. El CronJob diario ejecuta la limpieza de sesiones expiradas. No se implementaron TLS, NetworkPolicies ni alta disponibilidad multinodo.

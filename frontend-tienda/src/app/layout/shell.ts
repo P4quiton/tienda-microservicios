@@ -41,7 +41,7 @@ export class Shell {
       }
     });
     destroyRef.onDestroy(() => sub.unsubscribe());
-    this.carrito.refrescar().catch(() => undefined);
+
     effect(() => {
       if (this.session.expired()) {
         const volver = this.router.url.startsWith('/acceso') ? undefined : this.router.url;
@@ -83,9 +83,23 @@ export class Shell {
     try { localStorage.setItem('nebula-tema', oscuro ? 'dark' : 'light'); } catch { /* almacenamiento no disponible */ }
   }
 
-  salir() {
-    this.sesion.cerrarSesion();
-    this.router.navigate(['/catalogo']);
+  private cerrandoSesion = false;
+
+  async salir() {
+    if (this.cerrandoSesion) return;
+
+    this.cerrandoSesion = true;
+
+    try {
+      await this.sesion.cerrarSesion();
+      await this.router.navigate(['/catalogo']);
+    } catch {
+      window.alert(
+        'No se pudo confirmar el cierre de sesion. Intenta nuevamente.',
+      );
+    } finally {
+      this.cerrandoSesion = false;
+    }
   }
 
   buscar(e: Event, termino: string) {

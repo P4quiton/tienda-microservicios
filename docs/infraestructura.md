@@ -4,7 +4,7 @@
 
 Proporcionar una infraestructura de bases de datos reproducible, persistente y con autenticación para los microservicios de la plataforma de comercio electrónico.
 
-La infraestructura utiliza Docker Compose para facilitar la configuración del entorno de desarrollo y la posterior migración hacia Kubernetes.
+La infraestructura utiliza Docker Compose para facilitar la configuración del entorno de desarrollo y Kubernetes local para validar orquestación y persistencia.
 
 ## 2. Tecnologías
 
@@ -84,8 +84,8 @@ En otros sistemas operativos se puede crear un archivo `.env` a partir de `.env.
 
 ```bash
 docker compose config --quiet
-docker compose pull
-docker compose up -d --wait --wait-timeout 180
+docker compose pull postgres mongodb
+docker compose up -d --no-build --wait --wait-timeout 180 postgres mongodb
 docker compose ps
 ```
 
@@ -163,7 +163,7 @@ Las credenciales administrativas no deben utilizarse desde los microservicios.
 
 - Publicación de puertos limitada a localhost.
 - Comunicación entre contenedores mediante red interna.
-- Subred fija de `red-tienda`: `172.28.0.0/16` (ipam en `docker-compose.yml`). `TRUSTED_PROXIES` de Usuarios, Productos, Carrito, Inventario y Reseñas vale esa subred, donde está el Nginx del frontend. Ningún servicio acepta `0.0.0.0/0` ni `::/0`.
+- Subred fija de `red-tienda`: `172.28.0.0/16` (ipam en `docker-compose.yml`). `TRUSTED_PROXIES` de Usuarios, Productos, Carrito, Inventario y Reseñas vale esa subred, donde está el Nginx del frontend. Ningún servicio acepta `0.0.0.0/0` ni `::/0` como proxy confiable. Confiar en toda la subred permite que otros contenedores de esa red puedan simular encabezados de proxy; limitar a proxies concretos en producción. En Kubernetes la confianza se limita a loopback, por lo que los límites por IP pueden agrupar tráfico del proxy.
 - Variables de token entre servicios: cada par usa un único nombre, por ejemplo `SERVICE_TOKEN_PEDIDOS_INVENTARIO`, y compose entrega el mismo valor a ambos extremos.
 - Exclusión de archivos .env mediante .gitignore.
 - Contraseñas independientes y aleatorias por servicio.
@@ -260,4 +260,4 @@ Se almacenaron registros de prueba en PostgreSQL y MongoDB. Después de recrear 
 
 La infraestructura inicial de bases de datos fue implementada y validada en el entorno de desarrollo.
 
-La incorporación de los contenedores de las APIs, el frontend Angular y el despliegue mediante Kubernetes se realizará en las siguientes etapas del proyecto.
+La integración de las ocho APIs, Angular y Kubernetes local fue ejecutada. En Kubernetes se utilizan tres PVC independientes de Compose: postgres-data (1 GiB), mongodb-data (1 GiB) y mongodb-config (128 MiB), con StorageClass hostpath y acceso RWO. Se recrearon ambos Pods de bases de datos y se comprobó la conservación de productos, inventario y reseñas. Los PVC permanecieron Bound. La política Delete puede eliminar los datos al borrar los PVC; no sustituye una copia de seguridad. Consultar [Kubernetes](../k8s/README.md).
